@@ -162,9 +162,14 @@ val LocalMoney = compositionLocalOf { "BYN" }
 fun MoneyText(cents: Long, modifier: Modifier = Modifier, color: Color = Color.Unspecified, size: TextUnit = 16.sp, sign: Boolean = false, font: FontFamily = Body, weight: FontWeight = FontWeight.Medium, currency: String? = null) {
     val paint = if (color == Color.Unspecified) Ink else color
     val code = currency ?: LocalMoney.current
-    androidx.compose.foundation.layout.Row(modifier, verticalAlignment = Alignment.Bottom) {
-        Text(formatMoney(cents, sign), color = paint, fontFamily = font, fontSize = size, fontWeight = weight)
-        MoneyMark(code, paint, (size.value * 0.62f).dp)
+    androidx.compose.foundation.layout.Row(modifier) {
+        Text(formatMoney(cents, sign), color = paint, fontFamily = font, fontSize = size, fontWeight = weight, modifier = Modifier.alignByBaseline())
+        val mark = when (code) { "EUR" -> "€"; "USD" -> "$"; "RUB" -> "₽"; else -> "" }
+        if (mark.isEmpty()) {
+            BynMark(tint = paint, height = (size.value * 0.62f).dp, modifier = Modifier.padding(start = 2.dp).alignBy { it.measuredHeight })
+        } else {
+            Text(mark, color = paint, fontFamily = Body, fontSize = size, modifier = Modifier.padding(start = 2.dp).alignByBaseline())
+        }
     }
 }
 

@@ -1,9 +1,13 @@
-export const APP_VERSION = "1.5.18";
+export const APP_VERSION = "1.5.19";
 
 /** Версия формата книги. Увеличивать только вместе с migrate в store.ts. Ключ localStorage не менять. */
 export const DATA_VERSION = 1;
 
 export const CHANGELOG: { version: string; notes: string[] }[] = [
+  {
+    version: "1.5.19",
+    notes: ["Низ знака рубля совпадает с нижним краем цифр."],
+  },
   {
     version: "1.5.18",
     notes: [
