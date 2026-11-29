@@ -18,7 +18,7 @@ export function BynMark({ className }: { className?: string }) {
 export function Money({ cents, sign }: { cents: number; sign?: boolean }) {
   const currency = useLedger((s) => s.currency);
   return (
-    <span className="inline-flex items-baseline whitespace-nowrap">
+    <span className="inline-flex items-end whitespace-nowrap">
       <span>{formatMoney(cents, { sign })}</span>
       {currency === "BYN" ? <BynMark className="ml-[0.12em] h-[0.62em] w-auto" /> : <span className="ml-[0.15em]">{FOREIGN[currency]}</span>}
     </span>
@@ -33,7 +33,7 @@ export function BookMark({ className }: { className?: string }) {
 
 export function Sum({ cents, currency }: { cents: number; currency: Currency }) {
   return (
-    <span className="inline-flex items-baseline whitespace-nowrap">
+    <span className="inline-flex items-end whitespace-nowrap">
       <span>{formatMoney(cents)}</span>
       {currency === "BYN" ? <BynMark className="ml-[0.12em] h-[0.62em] w-auto" /> : <span className="ml-[0.15em]">{FOREIGN[currency]}</span>}
     </span>
