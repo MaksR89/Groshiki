@@ -55,10 +55,15 @@ fun ChargesScreen(repo: Repo, draftKey: Int) {
     var editStation by remember { mutableStateOf<Station?>(null) }
     var editCharge by remember { mutableStateOf<Charge?>(null) }
     var creating by remember { mutableStateOf(false) }
+    var mode by remember { mutableStateOf("recent") }
+    var month by remember { mutableStateOf(todayKey()) }
     androidx.compose.runtime.LaunchedEffect(draftKey) { if (draftKey > 0) creating = true }
-    val month = todayKey().take(7)
-    val monthRows = book.charges.filter { it.at.startsWith(month) }
-    val groups = book.charges.sortedByDescending { it.at }.groupBy { it.at.take(10) }
+    val today = todayKey()
+    val shown = if (mode == "month") month else today
+    val monthRows = book.charges.filter { it.at.startsWith(shown.take(7)) }
+    val list = if (mode == "month") monthRows else book.charges
+    val groups = list.sortedByDescending { it.at }.groupBy { it.at.take(10) }
+    val monthLabel = if (shown.take(7) == today.take(7)) "Этот месяц" else monthTitle(shown)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         Text("Зарядки", color = Ink, fontFamily = Display, fontSize = 30.sp)
         Row(Modifier.fillMaxWidth().height(44.dp).clickable { open = !open }, horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -83,7 +88,7 @@ fun ChargesScreen(repo: Repo, draftKey: Int) {
         }
         Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Surface).padding(16.dp, 12.dp)) {
-                Text("Этот месяц", color = Muted, fontFamily = Body, fontSize = 14.sp)
+                Text(monthLabel, color = Muted, fontFamily = Body, fontSize = 14.sp)
                 Text("${formatKwh(monthRows.sumOf { it.kwh })} кВт·ч", color = Ink, fontFamily = Display, fontSize = 24.sp)
             }
             Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Surface).padding(16.dp, 12.dp)) {
@@ -91,7 +96,26 @@ fun ChargesScreen(repo: Repo, draftKey: Int) {
                 MoneyText(monthRows.sumOf { it.price }, size = 24.sp, font = Display)
             }
         }
-        if (groups.isEmpty()) Text("Зарядок пока нет. Нажмите «Добавить зарядку».", color = Muted, fontFamily = Body, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 32.dp).fillMaxWidth())
+        Row(Modifier.padding(top = 16.dp).fillMaxWidth().clip(CircleShape).background(Chip).padding(4.dp)) {
+            listOf("recent" to "Последние", "month" to "Месяц").forEach { (id, label) ->
+                Box(Modifier.weight(1f).height(40.dp).clip(CircleShape).background(if (mode == id) Surface else Color.Transparent).clickable { mode = id }, contentAlignment = Alignment.Center) {
+                    Text(label, color = if (mode == id) Ink else Muted, fontFamily = Body, fontSize = 14.sp, fontWeight = if (mode == id) FontWeight.Medium else FontWeight.Normal)
+                }
+            }
+        }
+        if (mode == "month") {
+            Row(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(44.dp).clip(CircleShape).background(Surface).clickable { month = addMonths(month, -1) }, contentAlignment = Alignment.Center) {
+                    Text("‹", color = Ink, fontSize = 22.sp)
+                }
+                Text(monthTitle(month), color = Ink, fontFamily = Display, fontSize = 20.sp)
+                val nextOk = month.take(7) < today.take(7)
+                Box(Modifier.size(44.dp).clip(CircleShape).background(Surface).clickable(enabled = nextOk) { month = addMonths(month, 1) }, contentAlignment = Alignment.Center) {
+                    Text("›", color = if (nextOk) Ink else Muted, fontSize = 22.sp)
+                }
+            }
+        }
+        if (groups.isEmpty()) Text(if (mode == "month") "В этом месяце зарядок нет." else "Зарядок пока нет. Нажмите «Добавить зарядку».", color = Muted, fontFamily = Body, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 32.dp).fillMaxWidth())
         groups.forEach { (day, rows) ->
             Text(dayLabel(day), color = Muted, fontFamily = Body, fontSize = 14.sp, modifier = Modifier.padding(top = 20.dp))
             rows.forEach { row ->
@@ -498,7 +522,7 @@ fun BookScreen(repo: Repo, onAccounts: () -> Unit, onCategories: () -> Unit) {
                 Text("Отмена", color = Ink, modifier = Modifier.clickable { confirm = false }.padding(10.dp))
             }
         }
-        Text("Версия 1.5.16", color = Muted, fontFamily = Body, fontSize = 13.sp, modifier = Modifier.padding(top = 24.dp, bottom = 16.dp))
+        Text("Версия 1.5.17", color = Muted, fontFamily = Body, fontSize = 13.sp, modifier = Modifier.padding(top = 24.dp, bottom = 16.dp))
     }
     if (pass != null) Column(Modifier.fillMaxSize().background(Desk)) {
         LockBody(repo, if (pass == "create") "create" else "change", "Другое") { pass = null }

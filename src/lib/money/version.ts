@@ -1,9 +1,13 @@
-export const APP_VERSION = "1.5.16";
+export const APP_VERSION = "1.5.17";
 
 /** Версия формата книги. Увеличивать только вместе с migrate в store.ts. Ключ localStorage не менять. */
 export const DATA_VERSION = 1;
 
 export const CHANGELOG: { version: string; notes: string[] }[] = [
+  {
+    version: "1.5.17",
+    notes: ["В зарядках можно смотреть список по месяцам, как в расходах и доходах."],
+  },
   {
     version: "1.5.16",
     notes: ["У строк расходов и доходов появилась подложка, на белой теме список не сливается с фоном."],

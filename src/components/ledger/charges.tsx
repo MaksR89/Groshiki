@@ -3,7 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronDown, X } from "lucide-react";
 import { cn } from "@/components/ledger/bits";
 import { ICON_KEYS, SWATCHES } from "@/lib/money/catalog";
-import { dayLabel, nowStamp, todayKey } from "@/lib/money/dates";
+import { dayLabel, nowStamp, todayKey, addMonths, monthTitle } from "@/lib/money/dates";
 import { BookMark, Money } from "@/components/ledger/byn";
 import { centsToInput, formatKwh, parseLooseCents } from "@/lib/money/format";
 import { CatIcon } from "@/lib/money/icons";
@@ -19,20 +19,26 @@ export function ChargesView({ draftKey }: { draftKey: number }) {
   const [stationEdit, setStationEdit] = useState<Station | null>(null);
   const [chargeEdit, setChargeEdit] = useState<Charge | "new" | null>(null);
   const [stationsOpen, setStationsOpen] = useState(false);
+  const [mode, setMode] = useState<"recent" | "month">("recent");
+  const [month, setMonth] = useState(todayKey());
 
   useEffect(() => {
     if (draftKey > 0) setChargeEdit("new");
   }, [draftKey]);
 
   const byId = useMemo(() => new Map(stations.map((s) => [s.id, s])), [stations]);
-  const month = todayKey().slice(0, 7);
-  const monthRows = charges.filter((c) => c.at.startsWith(month));
+  const today = todayKey();
+  const shown = mode === "month" ? month : today;
+  const monthRows = charges.filter((c) => c.at.startsWith(shown.slice(0, 7)));
   const kwh = monthRows.reduce((sum, c) => sum + c.kwh, 0);
   const spent = monthRows.reduce((sum, c) => sum + c.price, 0);
+  const monthLabel = shown.slice(0, 7) === today.slice(0, 7) ? "Этот месяц" : monthTitle(shown);
+  const futureMonth = month.slice(0, 7) >= today.slice(0, 7);
   const missing = OPERATORS.some((o) => !stations.some((s) => s.id === o.id));
 
   const groups = useMemo(() => {
-    const sorted = charges.slice().sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+    const source = mode === "month" ? charges.filter((c) => c.at.startsWith(month.slice(0, 7))) : charges;
+    const sorted = source.slice().sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
     const out: { day: string; items: Charge[] }[] = [];
     for (const row of sorted) {
       const day = row.at.slice(0, 10);
@@ -41,7 +47,7 @@ export function ChargesView({ draftKey }: { draftKey: number }) {
       else out.push({ day, items: [row] });
     }
     return out;
-  }, [charges]);
+  }, [charges, mode, month]);
 
   return (
     <div className="px-4 lg:px-0">
@@ -82,7 +88,7 @@ export function ChargesView({ draftKey }: { draftKey: number }) {
 
       <div className="mt-4 grid grid-cols-2 gap-3">
         <div className="rounded-2xl bg-surface px-4 py-3">
-          <div className="text-sm text-muted">Этот месяц</div>
+          <div className="text-sm text-muted">{monthLabel}</div>
           <div className="mt-1 font-display text-2xl tabular-nums">{formatKwh(kwh)} кВт·ч</div>
         </div>
         <div className="rounded-2xl bg-surface px-4 py-3">
@@ -91,8 +97,20 @@ export function ChargesView({ draftKey }: { draftKey: number }) {
         </div>
       </div>
 
+      <div className="mt-4 grid grid-cols-2 rounded-full bg-chip p-1">
+        <button type="button" aria-pressed={mode === "recent"} onClick={() => setMode("recent")} className={cn("h-10 rounded-full text-sm", mode === "recent" ? "bg-surface font-medium" : "text-muted")}>Последние</button>
+        <button type="button" aria-pressed={mode === "month"} onClick={() => setMode("month")} className={cn("h-10 rounded-full text-sm", mode === "month" ? "bg-surface font-medium" : "text-muted")}>Месяц</button>
+      </div>
+      {mode === "month" ? (
+        <div className="mt-3 flex items-center justify-between">
+          <button type="button" className="grid size-11 place-items-center rounded-full bg-surface" aria-label="Предыдущий месяц" onClick={() => setMonth(addMonths(month, -1))}>‹</button>
+          <div className="font-display text-xl">{monthTitle(month)}</div>
+          <button type="button" disabled={futureMonth} className="grid size-11 place-items-center rounded-full bg-surface disabled:opacity-30" aria-label="Следующий месяц" onClick={() => setMonth(addMonths(month, 1))}>›</button>
+        </div>
+      ) : null}
+
       {groups.length === 0 ? (
-        <p className="mt-8 text-center text-muted">Зарядок пока нет. Нажмите «Добавить зарядку».</p>
+        <p className="mt-8 text-center text-muted">{mode === "month" ? "В этом месяце зарядок нет." : "Зарядок пока нет. Нажмите «Добавить зарядку»."}</p>
       ) : (
         <div className="mt-5 grid gap-4">
           {groups.map((group) => (
